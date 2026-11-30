@@ -23,6 +23,17 @@ those of a controlled production document.
 quantity, part number, material, time). Anything missing or ambiguous becomes an *open item*,
 and the cover’s Status field identifies a document with open items as **DRAFT — NOT RELEASED FOR PRODUCTION**.
 
+**Colour rule for every cover, photo, parts list and schematic**
+
+> 色调也可以简单一些。除了有特殊颜色要求的东西。
+
+Use a restrained palette for backgrounds and ordinary illustration surfaces. Preserve every
+colour specified by the source or needed to identify a part, distinguish a state or judge a
+finish or defect. For example, retain wire colours, indicator lights, warning markings and
+visible corrosion. In a schematic, carry the documented colour into the relevant feature and
+label it when the distinction matters. If a greyscale source leaves a required colour unclear,
+retain the written requirement and request colour evidence before treating the figure as proof.
+
 ## Modes
 
 | Mode | Figures come from | Hard rule | Read |

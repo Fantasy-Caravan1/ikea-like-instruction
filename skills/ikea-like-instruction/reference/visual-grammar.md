@@ -69,6 +69,12 @@ Project concentric features from the same part axis. Use subtle grey shading to 
 visible steps and lips, and omit details the source cannot establish. The cover identifies
 the assembly; dimensional checks require a measured drawing or datum.
 
+Carry the verified part geometry into the parts list and operation drawings. Keep the
+same opening, rim, proportions and material shading across views. For a loose part,
+choose an angle that reveals the features hidden after assembly. Check small pictures
+at their printed size. If applying material to one of several adjacent features, outline
+the full target on the real photo and show the finished state in the companion sketch.
+
 ## 7. People and handling
 
 - Show a person only when handling matters: two people for heavy or long parts, a hand
@@ -89,8 +95,9 @@ the assembly; dimensional checks require a measured drawing or datum.
 
 ## 9. Line, type and colour
 
-- Black on white. One accent colour is allowed only for quality-critical marks if the user's
-  QA system uses it; never decorative colour.
+- Use neutral tones for line work, shading and backgrounds. Source-defined colours for
+  identification, status, warnings and inspection take priority over the neutral palette.
+  Keep every required colour when several are needed in the same view.
 - Overlay line weight is constant relative to the figure (the build script scales it).
 - Overlay text always sits on a white backing so it stays legible on photos.
 - Fonts: a plain sans-serif. Numbers tabular. Units always with a space: `10 mm`, `2.5 N·m`.
