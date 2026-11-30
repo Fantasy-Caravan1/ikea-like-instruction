@@ -538,9 +538,8 @@ def build(json_path: Path, out_dir: Path | None) -> int:
     foot_left = " · ".join(x for x in (d.get("company"), d.get("number")) if x)
     html_sheets = []
     for k, s in enumerate(sheets, 1):
-        bar = '<div class="draftbar">DRAFT — NOT RELEASED FOR PRODUCTION</div>' if open_items else ""
         html_sheets.append(
-            f'<section class="sheet {s["cls"]}">{bar}<div class="body">{s["html"]}</div>'
+            f'<section class="sheet {s["cls"]}"><div class="body">{s["html"]}</div>'
             f'<footer class="sfoot"><span>{esc(foot_left)}</span><span>{esc(d.get("title"))}</span>'
             f'<span>Rev {esc(d.get("revision"))}</span><span>{k} / {total}</span></footer></section>'
         )

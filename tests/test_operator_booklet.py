@@ -66,7 +66,9 @@ class OperatorBookletTest(unittest.TestCase):
                     self.assertIn("Check alignment", sheets[-1])
                     self.assertNotIn("Revision and sign-off", booklet)
                     self.assertNotIn("see page", booklet)
-                    self.assertEqual('class="draftbar"' in sheets[-1], state == "open item")
+                    self.assertNotIn('class="draftbar"', booklet)
+                    self.assertEqual("DRAFT" in sheets[0], state == "open item")
+                    self.assertTrue(all("DRAFT" not in page for page in sheets[1:]))
                     if state == "open item":
                         report = (job / "out" / "build-report.txt").read_text(encoding="utf-8")
                         self.assertIn("Confirm fixture position", report)

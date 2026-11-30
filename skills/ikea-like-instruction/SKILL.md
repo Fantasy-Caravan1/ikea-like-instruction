@@ -21,7 +21,7 @@ those of a controlled production document.
 
 **The document is only as good as its source.** Never invent a value (dimension, torque,
 quantity, part number, material, time). Anything missing or ambiguous becomes an *open item*,
-and a document with open items is printed as **DRAFT — NOT RELEASED FOR PRODUCTION**.
+and the cover’s Status field identifies a document with open items as **DRAFT — NOT RELEASED FOR PRODUCTION**.
 
 ## Modes
 
