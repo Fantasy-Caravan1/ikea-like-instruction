@@ -475,7 +475,9 @@ def step_html(n: int, st: dict, ctx: Ctx) -> str:
     details = strip + lists
     if "inset" in st:
         inset = render_inset(st["inset"], where, ctx)
-        if inset and st.get("size") != "half":
+        if inset and st["inset"].get("placement") == "below":
+            fig += f'<div class="wide-detail">{inset}</div>'
+        elif inset and st.get("size") != "half":
             details = f'<div class="detail-notes"><div>{details}</div>{inset}</div>'
         elif inset:
             fig = f'<div class="photo-detail">{fig}{inset}</div>'

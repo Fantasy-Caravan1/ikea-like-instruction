@@ -42,7 +42,8 @@ Fields marked * are required.
       "inset": {                                       // optional secondary line sketch
         "src": "sketches/repeated-fixing.svg",
         "caption": "One screw per mounting hole",
-        "source": "Sheet 02 · Req. 3"
+        "source": "Sheet 02 · Req. 3",
+        "placement": "below"                           // optional wide inset below the primary figure
       },
       "uses": [ { "item": 1, "qty": 1 } ],             //   items consumed or worked on
       "notes": ["…"],                                  //   ⓘ information
