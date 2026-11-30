@@ -305,29 +305,26 @@ def cover_sheet(ctx: Ctx, status: str, fig: str) -> dict:
     name = d.get("name") or str(d.get("title", "")).upper()
     models = " · ".join(d.get("models", []))
     badges = "".join(f'<span class="badge">{esc(b)}</span>' for b in d.get("badges", []))
-    rows = [
-        ("Document no.", d.get("number")), ("Title", d.get("title")), ("Revision", d.get("revision")),
-        ("Date", d.get("date", "")), ("Models", models), ("Figures", "Photographs" if ctx.mode == "photo" else "Technical illustrations"),
-        ("Source", d.get("source", "")), ("Status", status),
-    ]
-    if d.get("company"):
-        rows.insert(0, ("Company", d["company"]))
-    table = "".join(f'<tr><td class="k">{esc(k)}</td><td>{esc(v)}</td></tr>' for k, v in rows)
+    # The footer already identifies the document, company and revision.
+    rows = [("Date", d.get("date")), ("Source", d.get("source")), ("Status", status)]
+    table = "".join(f'<tr><td class="k">{esc(key)}</td><td>{esc(value)}</td></tr>'
+                    for key, value in rows if value)
+    badge_row = f'<div class="badges">{badges}</div>' if badges else ""
     title_line = "" if name.strip().upper() == str(d.get("title", "")).strip().upper() else f'<div class="title">{esc(d.get("title", ""))}</div>'
     inner = (
         f'<div class="cover" style="display:contents">'
         f'<div><div class="name">{esc(name)}</div>{title_line}'
         f'{f"<div class=models>Models: {esc(models)}</div>" if models else ""}</div>'
-        f'{fig}<div class="badges">{badges}</div><table class="doc">{table}</table></div>'
+        f'{fig}{badge_row}<table class="doc">{table}</table></div>'
     )
     return sheet(inner, "cover")
 
 
 def part_card(p: dict, ctx: Ctx) -> str:
     where = f"part {p.get('item')}"
-    pic = picture(p, ctx, where) or '<span class="sub">no picture</span>'
+    pic = picture(p, ctx, where)
     pn = p.get("part_no")
-    pn_html = f"<b>{esc(pn)}</b>" if pn else '<span class="missing">missing</span>'
+    pn_html = f'<div class="meta">Part no. <b>{esc(pn)}</b></div>' if pn else ""
     torque = f'<div class="meta">Torque <b>{esc(p["torque"])}</b></div>' if p.get("torque") else ""
     note = f'<div class="meta">{esc(p["note"])}</div>' if p.get("note") else ""
     qty = p.get("qty", "")
@@ -335,25 +332,18 @@ def part_card(p: dict, ctx: Ctx) -> str:
     return (
         f'<div class="part"><div class="top">{ball(p.get("item"))}<span class="qty">{qty_txt}</span></div>'
         f'<div class="pic">{pic}</div><div class="nm">{esc(p.get("name"))}</div>'
-        f'<div class="meta">Part no. {pn_html}</div>{torque}{note}</div>'
+        f'{pn_html}{torque}{note}</div>'
     )
 
 
 def parts_sheets(ctx: Ctx) -> list[dict]:
     parts = ctx.data.get("parts", [])
-    tools = ctx.data.get("tools", [])
     chunks = [parts[i:i + PARTS_PER_SHEET] for i in range(0, len(parts), PARTS_PER_SHEET)] or [[]]
     out = []
     for ci, chunk in enumerate(chunks):
         head = "Parts" + (f" ({ci + 1}/{len(chunks)})" if len(chunks) > 1 else "")
-        inner = f'<div><h1 class="page">{head}</h1><div class="sub">Item numbers are the source item numbers. Check every part and quantity before you start.</div></div>'
+        inner = f'<h1 class="page">{head}</h1>'
         inner += '<div class="parts">' + "".join(part_card(p, ctx) for p in chunk) + "</div>"
-        if ci == len(chunks) - 1 and tools:
-            cards = ""
-            for t in tools:
-                spec = f'<div>{esc(t["spec"])}</div>' if t.get("spec") else ""
-                cards += f'<div class="tool">{picture(t, ctx, "tool " + str(t.get("id")))}<b>{esc(t.get("name"))}</b>{spec}</div>'
-            inner += f'<div><h1 class="page" style="font-size:13pt">Tools</h1></div><div class="tools">{cards}</div>'
         out.append(sheet(inner))
     return out
 
@@ -403,14 +393,16 @@ def step_html(n: int, st: dict, ctx: Ctx) -> str:
         q = use.get("qty", "")
         torque = f' · <span class="spec">{esc(p["torque"])}</span>' if p.get("torque") else ""
         chips.append(f'<span class="chip">{ball(item)}<span class="q">{esc(q)}{"×" if isinstance(q, (int, float)) else ""}</span>'
-                     f'{picture(p, ctx, where)}<span>{esc(p.get("name"))}{torque}</span></span>')
+                     f'<span>{esc(p.get("name"))}{torque}</span></span>')
     for tid in st.get("tools", []):
         t = ctx.tools.get(tid)
         if not t:
             ctx.rep.error(f"{where}: tool {tid!r} is not in the tools list")
             continue
-        spec = f' <span class="spec">{esc(t["spec"])}</span>' if t.get("spec") else ""
-        chips.append(f'<span class="chip">{picture(t, ctx, where)}<span>{esc(t.get("name"))}{spec}</span></span>')
+        # Older jobs sometimes store the only copy of a required setting here.
+        if t.get("spec") or t.get("source"):
+            requirement = " · ".join(str(value) for value in (t.get("name"), t.get("spec")) if value)
+            chips.append(f'<span class="spec">{esc(requirement)}</span>')
     strip = f'<div class="strip">{"".join(chips)}</div>' if chips else ""
 
     lis = []
@@ -491,6 +483,11 @@ def cross_check(ctx: Ctx) -> None:
         for key in ("item", "name", "qty"):
             if p.get(key) in (None, ""):
                 ctx.rep.error(f"part {p.get('item')}: {key} is required")
+    linked_tools = {tid for st in ctx.data.get("steps", []) for tid in st.get("tools", [])}
+    for tid, tool in ctx.tools.items():
+        if tid not in linked_tools and (tool.get("spec") or tool.get("source")):
+            ctx.rep.error(f"Tool {tid!r} has a process requirement without a step. "
+                          "Place it at the applicable operation before building.")
     totals: dict = {}
     for st in ctx.data.get("steps", []):
         for use in st.get("uses", []):

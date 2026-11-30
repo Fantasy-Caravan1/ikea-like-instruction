@@ -12,6 +12,33 @@ from build import build
 
 
 class OperatorBookletTest(unittest.TestCase):
+    def test_legacy_tools_keep_process_settings_at_point_of_use(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            (job / "fixture.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>', encoding="utf-8")
+            step = {"title": "Position the fixture", "source": "Example, row 1",
+                    "figure": {"src": "fixture.svg", "geometry": "measured"},
+                    "tools": ["ordinary", "press", "jig"]}
+            data = {"doc": {"number": "TEST", "title": "Fixture", "revision": "A", "mode": "illustration"},
+                    "steps": [step], "tools": [{"id": "ordinary", "name": "Routine driver"},
+                                               {"id": "press", "name": "Press", "spec": "20 kPa"},
+                                               {"id": "jig", "name": "Alignment jig J7", "source": "Row 1"}]}
+            src = job / "input.json"
+            src.write_text(json.dumps(data), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(build(src, job / "out"), 0)
+            booklet = (job / "out" / "TEST-Fixture.html").read_text(encoding="utf-8")
+            self.assertNotIn(">Tools<", booklet)
+            self.assertNotIn("Routine driver", booklet)
+            step_page = booklet.split('<section class="sheet ')[-1]
+            self.assertIn("20 kPa", step_page)
+            self.assertIn("Alignment jig J7", step_page)
+            step["tools"].remove("press")
+            src.write_text(json.dumps(data), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertNotEqual(build(src, job / "out"), 0)
+
     def test_final_page_is_always_an_operation(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)

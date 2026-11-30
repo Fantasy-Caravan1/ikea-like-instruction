@@ -32,10 +32,6 @@ Fields marked * are required.
     }
   ],
 
-  "tools": [
-    { "id": "drill", "name": "Drill", "spec": "Ø10 mm bit", "symbol": "drill" }
-  ],
-
   "steps": [
     {
       "title": "Drill one Ø10 mm hole in the base",   // * imperative, ≤ 60 characters
@@ -49,7 +45,6 @@ Fields marked * are required.
         "source": "Sheet 02 · Req. 3"
       },
       "uses": [ { "item": 1, "qty": 1 } ],             //   items consumed or worked on
-      "tools": ["drill"],                              //   tool ids
       "notes": ["…"],                                  //   ⓘ information
       "warnings": ["…"],                               //   ⚠ from the source only
       "checks": ["Hole edge is free of burrs"],        //   Q: quality checks
@@ -119,3 +114,5 @@ look the same on paper whatever the image resolution.
 `drill`, `driver`, `caulk-gun`, `tape`, `knife`, `wrench`, `hand`, `screw`, `two-person`.
 
 The printed booklet ends at the final step. Open-item details and inset sources appear in the build report. Revisions and approval metadata remain in the private job JSON.
+
+Author source-mandated equipment and settings directly in step text. Older jobs may still link tool IDs from a step. Referenced specifications and explicitly sourced equipment names print as plain text. Routine tools have no printed list or pictograms.

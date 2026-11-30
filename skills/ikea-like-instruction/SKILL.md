@@ -51,9 +51,12 @@ Run scripts from the skill folder. Keep all company material in a working folder
    See `reference/qa-checklist.md`.
 
 3. **Plan steps.** One operation per step: one action on one location, verifiable by looking.
-   Split a source requirement that hides two actions; never merge two requirements into one
-   step. Every step records `source` (sheet + requirement no., or file + page).
-   Decide figure, overlays, parts, tools and checks per step. Follow
+   Keep prerequisites and acceptance checks with their operation. Split actions when they need different views or locations. Every step records `source` (sheet + requirement no., or file + page).
+   For Excel, map each technical requirement and note to its step in the private job records.
+   Check the finished pages against the source for actions, sequence, parts, quantities,
+   dimensions, conditions, warnings, annotation targets, applicability and populated title-block values.
+   Omit routine tool inventories and repeated explanations. Carry any specified fixture, method,
+   setting or tool restriction into the operation where it matters. Follow
    `reference/visual-grammar.md`.
 
 4. **Prepare figures.**

@@ -53,7 +53,6 @@
   .stext { font-size:10.5pt; line-height:1.4; }
   .strip { display:flex; flex-wrap:wrap; gap:2.5mm 6mm; align-items:center; font-size:9.5pt; }
   .chip { display:inline-flex; align-items:center; gap:1.8mm; }
-  .chip img, .chip svg.sym { height:9mm; width:auto; max-width:16mm; object-fit:contain; }
   .chip .q { font-weight:800; font-size:12pt; }
   .chip .spec { font-weight:700; }
   .ball { display:inline-grid; place-items:center; width:6.4mm; height:6.4mm; border:.45mm solid var(--ink);
@@ -90,10 +89,6 @@
   .part .nm { font-weight:700; font-size:10pt; }
   .part .meta { font-size:8pt; color:var(--mute); }
   .part .meta b { color:var(--ink); }
-  .missing { color:var(--ink); background:repeating-linear-gradient(135deg,#fff 0 1mm,#e8e8e8 1mm 2mm); padding:0 1mm; }
-  .tools { display:grid; grid-template-columns:repeat(4, 1fr); gap:4mm; }
-  .tool { border:.4mm solid var(--rule); border-radius:1mm; padding:2.5mm; text-align:center; font-size:9pt; }
-  .tool svg { height:14mm; width:auto; margin:0 auto 1mm; display:block; }
 
   /* A secondary schematic shares the step with the primary photograph. */
   .photo-detail { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);

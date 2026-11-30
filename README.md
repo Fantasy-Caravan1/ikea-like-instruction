@@ -22,9 +22,10 @@ Not affiliated with or endorsed by IKEA.
 
 - A4 portrait, self-contained HTML + PDF, one sheet per page.
 - Document number, title, revision and `page / total` on every sheet.
-- Cover with document block and release status; parts and tools sheet; one or two steps per sheet.
-- Every step: source reference, figure with overlays, parts and tools used, quality checks (Q),
+- Cover with document block and release status; illustrated parts sheet; one or two steps per sheet.
+- Every step: source reference, figure with overlays, part IDs and quantities, quality checks (Q),
   notes (ⓘ), warnings (⚠) from the source only, optional look-alike and ✓/✕ panels.
+- Keep source-specified process settings at the point of use. Omit routine tool inventories and repeated explanations. Reconcile workbook requirements against the printed steps.
 - Optional original action sketches beside workshop photos. The booklet ends on the final operation. The build report lists open items and figure sources; the private job retains revision and approval records.
 
 ## Install

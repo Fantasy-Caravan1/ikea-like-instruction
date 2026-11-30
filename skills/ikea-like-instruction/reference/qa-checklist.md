@@ -32,3 +32,5 @@ and on the **built PDF** before delivering.
 - [ ] Each inset agrees with its source, reads at actual print size and leaves the photo clear.
 - [ ] Both HTML and PDF end on the final step. The build report lists open items with sources.
 - [ ] Open items keep the DRAFT banner visible. Check approval in the private job record before release.
+
+- [ ] Reconcile each populated source requirement with the visible output, including exceptions, warnings, sequence and acceptance criteria. Compare item numbers, quantities, annotations and title-block values separately. Record the sheet, cell and output step in the private job records.

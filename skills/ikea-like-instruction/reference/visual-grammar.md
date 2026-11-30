@@ -26,11 +26,13 @@ step wrong.
 
 ## 3. Each step lists what it consumes
 
-- Under the figure: the items used in this step with quantity, and the tools with their
-  setting (bit size, torque, nozzle). Quantities across steps must add up to the parts list
-  (the build script checks this).
-- Next to the location on the figure: the same quantity as `N×`, so the operator does not
-  need to look away.
+- Keep item IDs and quantities traceable to the parts list. Use a count mark at the location
+  when it helps the operator identify repeated work.
+- Keep routine tools out of the booklet. Put a source-specified fixture, bit size, torque,
+  method or restriction beside the operation. Retain all workbook instructions, including
+  conditions that an experienced operator might otherwise assume.
+- Omit prose that explains the legend again, describes a visible photo or repeats the title.
+  Verify coverage against the workbook before delivering.
 
 ## 4. Point, don't describe
 
