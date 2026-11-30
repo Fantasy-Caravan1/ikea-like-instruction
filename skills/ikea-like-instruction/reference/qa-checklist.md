@@ -1,6 +1,6 @@
 # QA checklist
 
-Run this twice: on the **source** before planning (everything you find becomes an open item),
+Run this twice: on the **source** before planning (record source gaps and required confirmations; distinguish optional reviewer suggestions),
 and on the **built PDF** before delivering.
 
 ## Source audit → `open_items`
@@ -29,5 +29,6 @@ and on the **built PDF** before delivering.
 - [ ] Arrows point to the right feature; zoom circles show the right detail.
 - [ ] No overlay hides the thing the operator needs to see.
 - [ ] Warnings come from the source, word for word in meaning.
-- [ ] Open items present → DRAFT banner on every sheet. No open items → banner gone, and the
-      sign-off block is filled in before release.
+- [ ] Each inset agrees with its source, reads at actual print size and leaves the photo clear.
+- [ ] Both HTML and PDF end on the final step. The build report lists open items with sources.
+- [ ] Open items keep the DRAFT banner visible. Check approval in the private job record before release.

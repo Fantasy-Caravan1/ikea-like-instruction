@@ -88,6 +88,6 @@ step wrong.
 
 ## 10. The document is controlled
 
-Every sheet carries document number, title, revision and `page / total`. The last sheet
-carries revision history and sign-off (prepared / checked / approved, name, date). Open items
-turn the whole document into a DRAFT.
+Every sheet carries document number, title, revision and `page / total`. End the booklet
+at the last operation. Retain source references and action-critical holds on the relevant
+steps. Open items keep the document in DRAFT and are itemized in the private build report.

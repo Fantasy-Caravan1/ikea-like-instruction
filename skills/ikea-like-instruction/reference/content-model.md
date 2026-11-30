@@ -43,6 +43,11 @@ Fields marked * are required.
       "size": "full",                                  //   "full" (default) | "half"
       "text": "Confirm the hole position first.",      //   ≤ 200 characters
       "figure": { /* figure */ },                      // *
+      "inset": {                                       // optional secondary line sketch
+        "src": "sketches/repeated-fixing.svg",
+        "caption": "One screw per mounting hole",
+        "source": "Sheet 02 · Req. 3"
+      },
       "uses": [ { "item": 1, "qty": 1 } ],             //   items consumed or worked on
       "tools": ["drill"],                              //   tool ids
       "notes": ["…"],                                  //   ⓘ information
@@ -112,3 +117,5 @@ look the same on paper whatever the image resolution.
 ## Built-in symbols
 
 `drill`, `driver`, `caulk-gun`, `tape`, `knife`, `wrench`, `hand`, `screw`, `two-person`.
+
+The printed booklet ends at the final step. Open-item details and inset sources appear in the build report. Revisions and approval metadata remain in the private job JSON.

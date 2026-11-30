@@ -57,3 +57,18 @@ Overlays are drawn by `build.py` as a separate layer from `instruction.json`: ba
 arrows, zoom circles, region boxes, count marks, labels, sealant paths. They never get
 burned into the photo file. Line art of a structure (e.g. a hidden bracket) may be overlaid
 as dashed line work, clearly distinguishable from the photo.
+
+## Small action insets
+
+Use the photo for location and the inset for a single action or relationship, such as
+repeating a fixing, closing a sealant loop or wrapping a joint. Choose a close-up when the
+operator only needs to identify a surface feature. Add an inset when it contributes a
+direction, count, path or finished state that is difficult to read in the photograph.
+
+Draw an original, plain black-on-white SVG in the private job folder. Use a viewBox,
+self-contained vector paths, a short caption and, when useful, a dashed alignment guide.
+Use one representative fixing with the source count when several positions would overlap.
+Keep arrows, hole patterns, quantities and part identity consistent with the source.
+A schematic communicates the action; exact placement and dimensions require a drawing or datum.
+Preserve the primary photograph and keep the inset in its own frame beside it. Record
+the requirement or figure that supports the sketch in `steps[].inset.source`.

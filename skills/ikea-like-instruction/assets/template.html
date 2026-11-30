@@ -95,13 +95,18 @@
   .tool { border:.4mm solid var(--rule); border-radius:1mm; padding:2.5mm; text-align:center; font-size:9pt; }
   .tool svg { height:14mm; width:auto; margin:0 auto 1mm; display:block; }
 
-  /* open items / sign-off */
-  table.grid { width:100%; border-collapse:collapse; font-size:9pt; }
-  table.grid th, table.grid td { border:.3mm solid var(--ink); padding:1.8mm 2.2mm; text-align:left; vertical-align:top; }
-  table.grid th { background:var(--soft); }
-  table.grid td.n { width:9mm; text-align:center; font-weight:700; }
-  table.grid td.box { width:9mm; }
-  .sig td { height:12mm; }
+  /* A secondary schematic shares the step with the primary photograph. */
+  .photo-detail { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+                 align-items:center; gap:3mm; min-height:0; }
+  .detail-notes { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+                  align-items:start; gap:4mm; }
+  .detail-notes > div { display:flex; flex-direction:column; gap:3mm; }
+  .photo-detail > .fig { max-height:100%; overflow:hidden; }
+  .inset { margin:0; border:.35mm solid var(--ink); padding:2mm; background:white;
+           min-width:0; align-self:center; }
+  .inset img { display:block; width:100%; height:auto; max-height:42mm; }
+  .inset figcaption { margin-top:1.2mm; text-align:center; font-size:9pt; font-weight:600; }
+  .step.half .inset img { max-height:26mm; }
 
   @media screen and (max-width: 840px) { .sheet { zoom:.9; } }
   @media screen and (max-width: 740px) { .sheet { zoom:.75; margin:4mm auto; } }
