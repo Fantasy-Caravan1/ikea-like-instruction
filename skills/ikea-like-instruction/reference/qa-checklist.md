@@ -25,6 +25,10 @@ and on the **built PDF** before delivering.
 - [ ] Balloon numbers exist in the parts list; quantities on figures match the step's `uses`.
 - [ ] Quantities add up across steps (`build.py` cross-check has no errors).
 - [ ] Every photo figure has an edit log or is marked unedited.
+- [ ] Each original camera view has one use, or a specific inspection reason for its repeat.
+- [ ] The original and printed image agree on colour-coded features, labels, surface condition
+      and defects. Mask boundaries leave surrounding landmarks and inspection evidence visible.
+- [ ] Check each sketch's arrows, position, count, units and acceptance condition against its cited source.
 - [ ] Every illustration figure has a geometry source; estimated geometry is an open item.
 - [ ] Arrows point to the right feature; zoom circles show the right detail.
 - [ ] No overlay hides the thing the operator needs to see.

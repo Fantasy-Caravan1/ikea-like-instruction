@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import json
 import math
@@ -101,6 +102,7 @@ class Ctx:
         self.parts = {p.get("item"): p for p in data.get("parts", [])}
         self.tools = {t.get("id"): t for t in data.get("tools", [])}
         self.auto_open: list[dict] = []
+        self.photo_uses: dict[str, str] = {}
         self.uid = 0
 
     def next_id(self, prefix: str) -> str:
@@ -225,6 +227,32 @@ def render_overlays(ovs: list, u: float, img_id: str, where: str, ctx: Ctx) -> s
 
 # --------------------------------------------------------------------------- figures
 
+def record_photo(path: Path, where: str, reason: str, ctx: Ctx) -> None:
+    """Match copies and prepared crops to the first use of their original photo."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    log = Path(str(path) + ".edit.json")
+    if log.is_file():
+        try:
+            edit = json.loads(log.read_text(encoding="utf-8"))
+            if edit["output_sha256"] != digest:
+                raise ValueError("output checksum differs from the recorded edit")
+            original = edit["source_sha256"]
+            if not isinstance(original, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", original):
+                raise ValueError("invalid original checksum")
+            digest = original.lower()
+        except (ValueError, TypeError, KeyError, OSError) as exc:
+            ctx.rep.warn(f"{where}: could not verify the original photo from {log.name}: {exc}")
+    first = ctx.photo_uses.get(digest)
+    if first is None:
+        ctx.photo_uses[digest] = where
+    else:
+        message = f"{where}: repeats the original photo used at {first}"
+        if isinstance(reason, str) and reason.strip():
+            ctx.rep.info(f"{message}. Justification: {reason}")
+        else:
+            ctx.rep.warn(f"{message}. Link to that view, use a sourced schematic, or record repeat_reason.")
+
+
 def render_figure(fig: dict | None, where: str, ctx: Ctx, free: bool = False) -> str:
     if not fig:
         ctx.rep.error(f"{where}: missing figure")
@@ -243,6 +271,14 @@ def render_figure(fig: dict | None, where: str, ctx: Ctx, free: bool = False) ->
             ctx.rep.error(f"{where}: photo {src} has no edit log ({log.name}). Run prep_photo.py or set \"unedited\": true.")
         else:
             ctx.rep.info(f"{where}: photo {src} (edit log present)")
+        record_photo(path, where, fig.get("repeat_reason", ""), ctx)
+    elif kind == "schematic":
+        if path.suffix.lower() != ".svg" or not all(
+            isinstance(fig.get(key), str) and fig[key].strip() for key in ("source", "caption")
+        ):
+            ctx.rep.error(f"{where}: a symbolic schematic needs a local SVG, source and caption")
+        else:
+            ctx.rep.info(f"{where}: schematic {src} based on {fig['source']}")
     elif kind == "illustration":
         geo = fig.get("geometry")
         if geo not in ("cad", "measured", "estimated"):
@@ -280,6 +316,8 @@ def picture(item: dict, ctx: Ctx, where: str, cls: str = "") -> str:
     if item.get("image"):
         p = ctx.path(item["image"])
         if p.exists():
+            if ctx.mode == "photo" and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                record_photo(p, where, item.get("repeat_reason", ""), ctx)
             return f'<img class="{cls}" src="{data_uri(p)}" alt="{esc(item.get("name", ""))}">'
         ctx.rep.error(f"{where}: image not found: {item['image']}")
     sym = item.get("symbol")
@@ -511,6 +549,7 @@ def cross_check(ctx: Ctx) -> None:
 # --------------------------------------------------------------------------- main
 
 def build(json_path: Path, out_dir: Path | None) -> int:
+    _uri_cache.clear()
     rep = Report()
     data = json.loads(json_path.read_text(encoding="utf-8"))
     ctx = Ctx(data, json_path.parent, rep)
@@ -519,8 +558,8 @@ def build(json_path: Path, out_dir: Path | None) -> int:
     # Render every figure before counting open items: figure checks can add auto open items.
     d0 = ctx.doc
     cover_fig = render_figure(d0["cover_figure"], "cover", ctx, free=True) if d0.get("cover_figure") else '<div class="fig free"></div>'
-    body = step_sheets(ctx)
     parts = parts_sheets(ctx)
+    body = step_sheets(ctx)
     open_items = list(data.get("open_items", [])) + ctx.auto_open
     so = data.get("signoff", {})
     if open_items:

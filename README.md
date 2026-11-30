@@ -26,7 +26,8 @@ Not affiliated with or endorsed by IKEA.
 - Every step: source reference, figure with overlays, part IDs and quantities, quality checks (Q),
   notes (ⓘ), warnings (⚠) from the source only, optional look-alike and ✓/✕ panels.
 - Keep source-specified process settings at the point of use. Omit routine tool inventories and repeated explanations. Reconcile workbook requirements against the printed steps.
-- Optional original action sketches beside workshop photos. The booklet ends on the final operation. The build report lists open items and figure sources; the private job retains revision and approval records.
+- An original photo establishes appearance or location once. Source-backed action sketches can accompany it or occupy subsequent steps. The build report flags reuse across crops and records justified exceptions.
+- Colour-sensitive photos can retain their profiles and subject pixels through cropping and gentle background treatment with `--preserve-color`. The booklet ends on the final operation. The build report lists open items and figure sources; the private job retains revision and approval records.
 
 ## Install
 

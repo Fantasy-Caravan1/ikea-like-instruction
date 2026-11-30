@@ -87,6 +87,18 @@ steps without being consumed again can set `"count": false` on the later uses).
 }
 ```
 
+In a photo-first booklet a main figure can be a schematic:
+
+```json
+{"kind": "schematic", "src": "sketches/inspection.svg", "source": "Sheet 3, check 4", "caption": "Check the indicated clearance"}
+```
+
+Use a local self-contained SVG with a viewBox. Trace each operational detail to the cited
+source. Use `kind: illustration` and the geometry field when physical geometry is required.
+For a justified repeated camera view, add `repeat_reason` to the repeated figure, part or
+look-alike picture. The build report groups edited photos by their original SHA-256 and
+unedited photos by file content. Visually check independently encoded copies.
+
 ## Overlays
 
 Coordinates are in the figure's own pixels (photos) or viewBox units (SVG), measured on the

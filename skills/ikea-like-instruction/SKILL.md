@@ -5,7 +5,7 @@ description: >
   picture-first language of flat-pack furniture manuals: big step numbers, item balloons,
   quantity marks, zoom circles, look-alike part checks, and almost no words. Two modes:
   `photo` (real shop-floor photos, only cropped/straightened/tone-corrected, never altered,
-  with line-art overlays) and `illustration` (accurate technical line illustrations built from
+  with sourced action schematics) and `illustration` (accurate technical line illustrations built from
   real geometry). Output is an A4 portrait HTML + PDF with document number, revision, optional action insets
   and a traceable source reference on every step. Trigger on "ikea-like instruction",
   "visual work instruction", "work instruction from this WI / spreadsheet / photos",
@@ -27,12 +27,14 @@ and the cover’s Status field identifies a document with open items as **DRAFT 
 
 | Mode | Figures come from | Hard rule | Read |
 |---|---|---|---|
-| `photo` | Real photos of the actual part and operation | Only geometric and global tone edits. The subject is never retouched, painted, generated or replaced. Every processed photo has an edit log. | `reference/photo-mode.md` |
+| `photo` | Real photos of the actual part and operation | Preserve the product appearance, inspection evidence and meaningful colours. Every processed photo has an edit log. | `reference/photo-mode.md` |
 | `illustration` | Real geometry: CAD views, or a dimensioned model built with `scripts/iso.py` | Must look like the real part. No geometry source, no drawing: stop and list what is missing. | `reference/illustration-mode.md` |
 
-Pick the mode the user asks for. If they don't say: `photo` when the source has usable
-photos, otherwise ask. One document uses one mode; overlays (balloons, arrows, zoom circles)
-are the same in both.
+Prefer a real photo for part identity, orientation, surface condition and appearance at inspection.
+For subsequent actions on that assembly, refer to its first view or use a symbolic schematic.
+If the source supplies only a procedure, a schematic may communicate a documented action or
+comparison. Keep unknown physical details out of the drawing. When identification or acceptance
+depends on unavailable visual evidence, flag the missing view.
 
 ## Workflow
 
@@ -57,11 +59,14 @@ Run scripts from the skill folder. Keep all company material in a working folder
    dimensions, conditions, warnings, annotation targets, applicability and populated title-block values.
    Omit routine tool inventories and repeated explanations. Carry any specified fixture, method,
    setting or tool restriction into the operation where it matters. Follow
-   `reference/visual-grammar.md`.
+   `reference/visual-grammar.md`. Plan one use per original camera view across the cover,
+   parts list and steps. Count differently cropped and re-encoded copies as the same photo.
+   Prefer one orientation view and a same-figure magnifier when detail is needed.
 
 4. **Prepare figures.**
-   - `photo`: `python scripts/prep_photo.py` per photo (crop / straighten / tone /
-     background). Look at the output and the `*.mask.png` preview; if the mask cuts the
+   - `photo`: start with a crop. For a distracting background, use a light masked fade or desaturation.
+     Use the original or `prep_photo.py --preserve-color` when colour, finish or contrast is evidence.
+     See `reference/photo-mode.md`. Look at the output and the `*.mask.png` preview; if the mask cuts the
      subject or swallows background, drop the background edit for that photo rather than
      force it. Never pass a photo that was edited by any other tool.
      Carry points measured on the original (e.g. balloon targets from `source.json`, which
