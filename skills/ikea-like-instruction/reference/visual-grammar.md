@@ -74,6 +74,10 @@ same opening, rim, proportions and material shading across views. For a loose pa
 choose an angle that reveals the features hidden after assembly. Check small pictures
 at their printed size. If applying material to one of several adjacent features, outline
 the full target on the real photo and show the finished state in the companion sketch.
+Match the contact face and the extent of coverage to fixed landmarks visible in both views,
+such as a flange edge or a cable entry. Where adjacent materials look alike, identify each
+from its source callout or process step. Show coatings, wraps and fixings in the state they
+have reached at the depicted step.
 
 ## 7. People and handling
 
