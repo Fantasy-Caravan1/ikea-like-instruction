@@ -78,3 +78,8 @@ skills/ikea-like-instruction/
 
 Work in a folder outside the repository, or in `work/` / `local/` (both ignored by git).
 Source workbooks, photos and generated manuals should never be committed here.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The license covers the skill (code, template and documentation),
+not the instructions you produce with it or the source material you feed it.
