@@ -1,0 +1,16 @@
+# Company source material and generated manuals stay out of this public repo.
+local/
+work/
+out/
+*.xlsm
+*.xlsx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/

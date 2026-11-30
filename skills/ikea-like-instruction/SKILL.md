@@ -1,0 +1,98 @@
+---
+name: ikea-like-instruction
+description: >
+  Build production-grade visual work instructions (assembly instructions, WIs, SOPs) in the
+  picture-first language of flat-pack furniture manuals: big step numbers, item balloons,
+  quantity marks, zoom circles, look-alike part checks, and almost no words. Two modes:
+  `photo` (real shop-floor photos, only cropped/straightened/tone-corrected, never altered,
+  with line-art overlays) and `illustration` (accurate technical line illustrations built from
+  real geometry). Output is an A4 portrait HTML + PDF with document number, revision, sign-off
+  and a traceable source reference on every step. Trigger on "ikea-like instruction",
+  "visual work instruction", "work instruction from this WI / spreadsheet / photos",
+  "assembly instruction booklet", or "make this WI shop-floor ready".
+---
+
+# ikea-like-instruction
+
+Turn an engineering source (an Excel WI, photos, CAD views, a written procedure) into a
+visual work instruction that an operator can follow on the shop floor and a QA engineer can
+sign off. The look borrows the visual grammar of flat-pack furniture manuals; the rules are
+those of a controlled production document.
+
+**The document is only as good as its source.** Never invent a value (dimension, torque,
+quantity, part number, material, time). Anything missing or ambiguous becomes an *open item*,
+and a document with open items is printed as **DRAFT — NOT RELEASED FOR PRODUCTION**.
+
+## Modes
+
+| Mode | Figures come from | Hard rule | Read |
+|---|---|---|---|
+| `photo` | Real photos of the actual part and operation | Only geometric and global tone edits. The subject is never retouched, painted, generated or replaced. Every processed photo has an edit log. | `reference/photo-mode.md` |
+| `illustration` | Real geometry: CAD views, or a dimensioned model built with `scripts/iso.py` | Must look like the real part. No geometry source, no drawing: stop and list what is missing. | `reference/illustration-mode.md` |
+
+Pick the mode the user asks for. If they don't say: `photo` when the source has usable
+photos, otherwise ask. One document uses one mode; overlays (balloons, arrows, zoom circles)
+are the same in both.
+
+## Workflow
+
+Python: use `python` if it is on PATH, otherwise the full path to the installed interpreter.
+Run scripts from the skill folder. Keep all company material in a working folder **outside
+any public repository** (default `./work/<doc-slug>/`).
+
+1. **Read the source.**
+   - Excel WI: `python scripts/read_wi.py <file.xlsm> <workdir>` writes `source.json`
+     (title block, parts list, requirements per sheet, annotation texts) and `images/`.
+   - Photos / CAD / text: copy them into `<workdir>/src/` and note where each came from.
+   Read every image you will use. Read `source.json` completely.
+
+2. **Audit the source before drawing anything.** Fill `open_items` with every gap:
+   missing torque, blank part numbers, unconfirmed specs, contradictions, duplicated model
+   names, missing sign-off, positions given as "confirm on site". Quote the source location.
+   See `reference/qa-checklist.md`.
+
+3. **Plan steps.** One operation per step: one action on one location, verifiable by looking.
+   Split a source requirement that hides two actions; never merge two requirements into one
+   step. Every step records `source` (sheet + requirement no., or file + page).
+   Decide figure, overlays, parts, tools and checks per step. Follow
+   `reference/visual-grammar.md`.
+
+4. **Prepare figures.**
+   - `photo`: `python scripts/prep_photo.py` per photo (crop / straighten / tone /
+     background). Look at the output and the `*.mask.png` preview; if the mask cuts the
+     subject or swallows background, drop the background edit for that photo rather than
+     force it. Never pass a photo that was edited by any other tool.
+     Carry points measured on the original (e.g. balloon targets from `source.json`, which
+     already follow the WI author's leader lines) to the prepared photo with
+     `python scripts/map_points.py <out>.edit.json x,y ...`.
+   - `illustration`: build a JSON model in real millimetres and render it with
+     `python scripts/iso.py model.json out.svg`, or place a CAD-exported view. Set the
+     camera to the operator's viewpoint. Compare the render side by side with a photo of the
+     real part before using it. Place overlays with the anchors from `out.svg.anchors.json`.
+
+5. **Write `instruction.json`** in the working folder. Schema and examples:
+   `reference/content-model.md`. Overlay coordinates are in the figure's own pixel/viewBox
+   coordinates — measure them on the image, don't guess.
+
+6. **Build.** `python scripts/build.py <workdir>/instruction.json` → `<workdir>/out/<doc>.html`
+   and a build report. Fix every ERROR. Read every WARNING and either fix it or record why
+   not in `open_items`.
+
+7. **Export and check.** `python scripts/export_pdf.py <workdir>/out/<doc>.html` prints
+   A4 PDF with Edge/Chrome, verifies one PDF page per sheet and no overflow, and renders
+   every page to `out/check/`. **Look at every page image.** Check: balloon numbers match
+   the parts list, arrows point at the right place, no label covers the subject, quantities
+   on figures match the step's part list, text is not clipped. Fix and rebuild.
+
+8. **Deliver** the HTML and PDF. Reply with: page count, mode, number of steps, the open
+   items (they block release), and anything in the source you think is wrong.
+
+## Non-negotiables
+
+- English by default. Short imperative step titles ("Drill one Ø10 mm hole in the base").
+- Numbers over adjectives: "3–5 turns", "6×", "Ø10 mm", "2.5 N·m" — never "a few", "tight".
+- Item numbers in the instruction are the source's item numbers. Never renumber.
+- A step's figure shows only what the step needs. New parts in the step are highlighted.
+- Safety and quality warnings come from the source or the user. Do not add generic advice.
+- No brand imitation: no third-party logos, mascots or trade dress. Use the user's
+  document block and naming.
