@@ -62,6 +62,13 @@ step wrong.
   a balloon in photos). What was already done stays plain.
 - Build sub-assemblies in their own section, then show them arriving at the main assembly.
 
+For a cover illustration, compare the silhouette with the source photograph at the same
+viewpoint and scale. Check the widest points, the height-to-width ratio and how the features
+align. A circular face reads as a circle face-on and as an ellipse in an oblique view.
+Project concentric features from the same part axis. Use subtle grey shading to distinguish
+visible steps and lips, and omit details the source cannot establish. The cover identifies
+the assembly; dimensional checks require a measured drawing or datum.
+
 ## 7. People and handling
 
 - Show a person only when handling matters: two people for heavy or long parts, a hand
