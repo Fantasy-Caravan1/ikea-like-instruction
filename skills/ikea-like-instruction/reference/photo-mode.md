@@ -29,6 +29,24 @@ this and refuses to write output if any subject pixel changed.
   it is labelled as such and recorded as an open item.
 - Edit photos in another tool and pass them in as originals.
 
+## Choosing and preparing a view
+
+Inventory camera views before laying out pages. Give each original one job across cover,
+parts, comparison panels and steps. A mirrored view, crop or re-encoding can depict the
+same exposure. Compare thumbnails as well as original checksums. Prefer a cross-reference,
+one magnifier on the first view, or a separate sketch. When repeating a view is necessary
+for an inspection decision, record the reason in the repeated item's `repeat_reason`.
+
+Begin with framing. Protect adjacent features needed to identify the location as well as
+markings, thin wires, surface texture, cracks, discolouration and edges used for inspection.
+For colour-coded components, finishes, indicator states and defect acceptance, retain the
+original or use `--preserve-color` with lossless PNG. This option accepts ordinary 8-bit
+RGB or greyscale JPEG/PNG, retains embedded colour profiles, uses upright image coordinates,
+and keeps source resolution. For a backdrop edit it protects the entire `--subject` rectangle.
+Start with `--background fade --strength 0.2` or less. Compare the output, mask and original
+at inspection size. Keep the original framing or crop alone if the background also carries
+evidence. Use the source's colour code, reference sample or measurement for a specified colour match.
+
 ## Traceability
 
 `prep_photo.py` writes, next to each output:
@@ -57,3 +75,24 @@ Overlays are drawn by `build.py` as a separate layer from `instruction.json`: ba
 arrows, zoom circles, region boxes, count marks, labels, sealant paths. They never get
 burned into the photo file. Line art of a structure (e.g. a hidden bracket) may be overlaid
 as dashed line work, clearly distinguishable from the photo.
+
+## Small action insets
+
+Use the photo for location and the inset for a single action or relationship, such as
+repeating a fixing, closing a sealant loop or wrapping a joint. Choose a close-up when the
+operator only needs to identify a surface feature. Add an inset when it contributes a
+direction, count, path or finished state that is difficult to read in the photograph.
+
+Draw an original, plain black-on-white SVG in the private job folder. Use a viewBox,
+self-contained vector paths, a short caption and, when useful, a dashed alignment guide.
+Use one representative fixing with the source count when several positions would overlap.
+Keep arrows, hole patterns, quantities and part identity consistent with the source.
+A schematic communicates the action; exact placement and dimensions require a drawing or datum.
+Preserve the primary photograph and keep the inset in its own frame beside it. Record
+the requirement or figure that supports the sketch in `steps[].inset.source`.
+
+Use `figure.kind: schematic` for a full step when another photo would repeat the view.
+Show the source-supported action or comparison. Use CAD or measured dimensions for
+geometry-dependent checks. A schematic of a gauge reading, movement or count cannot
+establish the observed condition of a particular product. Cite the source and caption the
+meaning of the diagram. Keep binding colour names and codes from the source visible in text.

@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import json
 import math
 import mimetypes
 import re
 import sys
+from xml.etree import ElementTree as ET
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -100,8 +102,8 @@ class Ctx:
         self.parts = {p.get("item"): p for p in data.get("parts", [])}
         self.tools = {t.get("id"): t for t in data.get("tools", [])}
         self.auto_open: list[dict] = []
+        self.photo_uses: dict[str, str] = {}
         self.uid = 0
-        self.figures: list[str] = []
 
     def next_id(self, prefix: str) -> str:
         self.uid += 1
@@ -225,6 +227,32 @@ def render_overlays(ovs: list, u: float, img_id: str, where: str, ctx: Ctx) -> s
 
 # --------------------------------------------------------------------------- figures
 
+def record_photo(path: Path, where: str, reason: str, ctx: Ctx) -> None:
+    """Match copies and prepared crops to the first use of their original photo."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    log = Path(str(path) + ".edit.json")
+    if log.is_file():
+        try:
+            edit = json.loads(log.read_text(encoding="utf-8"))
+            if edit["output_sha256"] != digest:
+                raise ValueError("output checksum differs from the recorded edit")
+            original = edit["source_sha256"]
+            if not isinstance(original, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", original):
+                raise ValueError("invalid original checksum")
+            digest = original.lower()
+        except (ValueError, TypeError, KeyError, OSError) as exc:
+            ctx.rep.warn(f"{where}: could not verify the original photo from {log.name}: {exc}")
+    first = ctx.photo_uses.get(digest)
+    if first is None:
+        ctx.photo_uses[digest] = where
+    else:
+        message = f"{where}: repeats the original photo used at {first}"
+        if isinstance(reason, str) and reason.strip():
+            ctx.rep.info(f"{message}. Justification: {reason}")
+        else:
+            ctx.rep.warn(f"{message}. Link to that view, use a sourced schematic, or record repeat_reason.")
+
+
 def render_figure(fig: dict | None, where: str, ctx: Ctx, free: bool = False) -> str:
     if not fig:
         ctx.rep.error(f"{where}: missing figure")
@@ -243,6 +271,14 @@ def render_figure(fig: dict | None, where: str, ctx: Ctx, free: bool = False) ->
             ctx.rep.error(f"{where}: photo {src} has no edit log ({log.name}). Run prep_photo.py or set \"unedited\": true.")
         else:
             ctx.rep.info(f"{where}: photo {src} (edit log present)")
+        record_photo(path, where, fig.get("repeat_reason", ""), ctx)
+    elif kind == "schematic":
+        if path.suffix.lower() != ".svg" or not all(
+            isinstance(fig.get(key), str) and fig[key].strip() for key in ("source", "caption")
+        ):
+            ctx.rep.error(f"{where}: a symbolic schematic needs a local SVG, source and caption")
+        else:
+            ctx.rep.info(f"{where}: schematic {src} based on {fig['source']}")
     elif kind == "illustration":
         geo = fig.get("geometry")
         if geo not in ("cad", "measured", "estimated"):
@@ -262,7 +298,8 @@ def render_figure(fig: dict | None, where: str, ctx: Ctx, free: bool = False) ->
     u = max(vw / 700.0, vh / 560.0)
     img_id = ctx.next_id("img")
     ov = render_overlays(fig.get("overlays", []), u, img_id, where, ctx)
-    ctx.figures.append(f"{where}: {src}")
+    if kind == "illustration":
+        ctx.rep.info(f"{where}: {geo} illustration: {src}")
     label = esc(fig.get("caption") or where)
     svg = (
         f'<svg viewBox="{num(float(vx))} {num(float(vy))} {num(float(vw))} {num(float(vh))}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{label}">'
@@ -279,6 +316,8 @@ def picture(item: dict, ctx: Ctx, where: str, cls: str = "") -> str:
     if item.get("image"):
         p = ctx.path(item["image"])
         if p.exists():
+            if ctx.mode == "photo" and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                record_photo(p, where, item.get("repeat_reason", ""), ctx)
             return f'<img class="{cls}" src="{data_uri(p)}" alt="{esc(item.get("name", ""))}">'
         ctx.rep.error(f"{where}: image not found: {item['image']}")
     sym = item.get("symbol")
@@ -304,29 +343,26 @@ def cover_sheet(ctx: Ctx, status: str, fig: str) -> dict:
     name = d.get("name") or str(d.get("title", "")).upper()
     models = " · ".join(d.get("models", []))
     badges = "".join(f'<span class="badge">{esc(b)}</span>' for b in d.get("badges", []))
-    rows = [
-        ("Document no.", d.get("number")), ("Title", d.get("title")), ("Revision", d.get("revision")),
-        ("Date", d.get("date", "")), ("Models", models), ("Figures", "Photographs" if ctx.mode == "photo" else "Technical illustrations"),
-        ("Source", d.get("source", "")), ("Status", status),
-    ]
-    if d.get("company"):
-        rows.insert(0, ("Company", d["company"]))
-    table = "".join(f'<tr><td class="k">{esc(k)}</td><td>{esc(v)}</td></tr>' for k, v in rows)
+    # The footer already identifies the document, company and revision.
+    rows = [("Date", d.get("date")), ("Source", d.get("source")), ("Status", status)]
+    table = "".join(f'<tr><td class="k">{esc(key)}</td><td>{esc(value)}</td></tr>'
+                    for key, value in rows if value)
+    badge_row = f'<div class="badges">{badges}</div>' if badges else ""
     title_line = "" if name.strip().upper() == str(d.get("title", "")).strip().upper() else f'<div class="title">{esc(d.get("title", ""))}</div>'
     inner = (
         f'<div class="cover" style="display:contents">'
         f'<div><div class="name">{esc(name)}</div>{title_line}'
         f'{f"<div class=models>Models: {esc(models)}</div>" if models else ""}</div>'
-        f'{fig}<div class="badges">{badges}</div><table class="doc">{table}</table></div>'
+        f'{fig}{badge_row}<table class="doc">{table}</table></div>'
     )
     return sheet(inner, "cover")
 
 
 def part_card(p: dict, ctx: Ctx) -> str:
     where = f"part {p.get('item')}"
-    pic = picture(p, ctx, where) or '<span class="sub">no picture</span>'
+    pic = picture(p, ctx, where)
     pn = p.get("part_no")
-    pn_html = f"<b>{esc(pn)}</b>" if pn else '<span class="missing">missing</span>'
+    pn_html = f'<div class="meta">Part no. <b>{esc(pn)}</b></div>' if pn else ""
     torque = f'<div class="meta">Torque <b>{esc(p["torque"])}</b></div>' if p.get("torque") else ""
     note = f'<div class="meta">{esc(p["note"])}</div>' if p.get("note") else ""
     qty = p.get("qty", "")
@@ -334,27 +370,43 @@ def part_card(p: dict, ctx: Ctx) -> str:
     return (
         f'<div class="part"><div class="top">{ball(p.get("item"))}<span class="qty">{qty_txt}</span></div>'
         f'<div class="pic">{pic}</div><div class="nm">{esc(p.get("name"))}</div>'
-        f'<div class="meta">Part no. {pn_html}</div>{torque}{note}</div>'
+        f'{pn_html}{torque}{note}</div>'
     )
 
 
 def parts_sheets(ctx: Ctx) -> list[dict]:
     parts = ctx.data.get("parts", [])
-    tools = ctx.data.get("tools", [])
     chunks = [parts[i:i + PARTS_PER_SHEET] for i in range(0, len(parts), PARTS_PER_SHEET)] or [[]]
     out = []
     for ci, chunk in enumerate(chunks):
         head = "Parts" + (f" ({ci + 1}/{len(chunks)})" if len(chunks) > 1 else "")
-        inner = f'<div><h1 class="page">{head}</h1><div class="sub">Item numbers are the source item numbers. Check every part and quantity before you start.</div></div>'
+        inner = f'<h1 class="page">{head}</h1>'
         inner += '<div class="parts">' + "".join(part_card(p, ctx) for p in chunk) + "</div>"
-        if ci == len(chunks) - 1 and tools:
-            cards = ""
-            for t in tools:
-                spec = f'<div>{esc(t["spec"])}</div>' if t.get("spec") else ""
-                cards += f'<div class="tool">{picture(t, ctx, "tool " + str(t.get("id")))}<b>{esc(t.get("name"))}</b>{spec}</div>'
-            inner += f'<div><h1 class="page" style="font-size:13pt">Tools</h1></div><div class="tools">{cards}</div>'
         out.append(sheet(inner))
     return out
+
+
+def render_inset(inset: dict, where: str, ctx: Ctx) -> str:
+    """Embed an original, self-contained line sketch alongside its source photograph."""
+    if not isinstance(inset, dict) or not all(isinstance(inset.get(k), str) and inset[k].strip()
+                                              for k in ("src", "caption", "source")):
+        ctx.rep.error(f"{where}: inset requires src, caption and source")
+        return ""
+    path = ctx.path(inset["src"])
+    if not path.is_file() or path.suffix.lower() != ".svg":
+        ctx.rep.error(f"{where}: inset must be a local SVG file: {inset['src']}")
+        return ""
+    try:
+        root = ET.parse(path).getroot()
+        if root.tag != "{http://www.w3.org/2000/svg}svg" or not root.get("viewBox"):
+            raise ValueError("expected SVG with a viewBox")
+    except (ET.ParseError, ValueError) as exc:
+        ctx.rep.error(f"{where}: invalid inset {inset['src']}: {exc}")
+        return ""
+    ctx.rep.info(f"{where}: inset {inset['src']} based on {inset['source']}")
+    caption = esc(inset["caption"])
+    return (f'<figure class="inset"><img src="{data_uri(path)}" alt="{caption}">'
+            f'<figcaption>{caption}</figcaption></figure>')
 
 
 def step_html(n: int, st: dict, ctx: Ctx) -> str:
@@ -379,14 +431,16 @@ def step_html(n: int, st: dict, ctx: Ctx) -> str:
         q = use.get("qty", "")
         torque = f' · <span class="spec">{esc(p["torque"])}</span>' if p.get("torque") else ""
         chips.append(f'<span class="chip">{ball(item)}<span class="q">{esc(q)}{"×" if isinstance(q, (int, float)) else ""}</span>'
-                     f'{picture(p, ctx, where)}<span>{esc(p.get("name"))}{torque}</span></span>')
+                     f'<span>{esc(p.get("name"))}{torque}</span></span>')
     for tid in st.get("tools", []):
         t = ctx.tools.get(tid)
         if not t:
             ctx.rep.error(f"{where}: tool {tid!r} is not in the tools list")
             continue
-        spec = f' <span class="spec">{esc(t["spec"])}</span>' if t.get("spec") else ""
-        chips.append(f'<span class="chip">{picture(t, ctx, where)}<span>{esc(t.get("name"))}{spec}</span></span>')
+        # Older jobs sometimes store the only copy of a required setting here.
+        if t.get("spec") or t.get("source"):
+            requirement = " · ".join(str(value) for value in (t.get("name"), t.get("spec")) if value)
+            chips.append(f'<span class="spec">{esc(requirement)}</span>')
     strip = f'<div class="strip">{"".join(chips)}</div>' if chips else ""
 
     lis = []
@@ -418,11 +472,20 @@ def step_html(n: int, st: dict, ctx: Ctx) -> str:
 
     text = f'<div class="stext">{esc(st["text"])}</div>' if st.get("text") else ""
     fig = render_figure(st.get("figure"), where, ctx)
+    details = strip + lists
+    if "inset" in st:
+        inset = render_inset(st["inset"], where, ctx)
+        if inset and st["inset"].get("placement") == "below":
+            fig += f'<div class="wide-detail">{inset}</div>'
+        elif inset and st.get("size") != "half":
+            details = f'<div class="detail-notes"><div>{details}</div>{inset}</div>'
+        elif inset:
+            fig = f'<div class="photo-detail">{fig}{inset}</div>'
     return (
         f'<div class="step {"half" if st.get("size") == "half" else "full"}">'
         f'<div class="shead"><div class="snum">{n}</div><div class="stitle"><h2>{esc(title)}</h2>'
         f'<div class="src">SOURCE: {esc(st.get("source", "—"))}</div></div></div>'
-        f'{text}{fig}{strip}{lists}{extra}</div>'
+        f'{text}{fig}{details}{extra}</div>'
     )
 
 
@@ -439,38 +502,6 @@ def step_sheets(ctx: Ctx) -> list[dict]:
             out.append(sheet(step_html(i + 1, st, ctx)))
             i += 1
     return out
-
-
-def open_items_sheet(items: list[dict]) -> dict:
-    rows = "".join(
-        f'<tr><td class="n">{k + 1}</td><td>{esc(it.get("text"))}{" <i>(found by build)</i>" if it.get("auto") else ""}</td>'
-        f'<td>{esc(it.get("source", ""))}</td><td class="box"></td><td></td></tr>'
-        for k, it in enumerate(items)
-    )
-    inner = (
-        '<div><h1 class="page">Open items</h1><div class="sub">This document is a DRAFT until every item below is closed '
-        'and the document is re-issued with a new revision.</div></div>'
-        f'<table class="grid"><tr><th>#</th><th>Open item</th><th>Source</th><th>Closed</th><th>By / date</th></tr>{rows}</table>'
-    )
-    return sheet(inner)
-
-
-def release_sheet(ctx: Ctx) -> dict:
-    revs = ctx.data.get("revisions") or [{"rev": ctx.doc.get("revision", ""), "date": ctx.doc.get("date", ""), "by": "", "change": "First issue"}]
-    rrows = "".join(f'<tr><td>{esc(r.get("rev"))}</td><td>{esc(r.get("date"))}</td><td>{esc(r.get("change"))}</td><td>{esc(r.get("by"))}</td></tr>' for r in revs)
-    so = ctx.data.get("signoff", {})
-    srows = "".join(
-        f'<tr><td class="k">{label}</td><td>{esc(so.get(key, {}).get("name", ""))}</td><td></td><td>{esc(so.get(key, {}).get("date", ""))}</td></tr>'
-        for key, label in (("prepared", "Prepared"), ("checked", "Checked"), ("approved", "Approved"))
-    )
-    figs = "".join(f"<tr><td>{esc(f)}</td></tr>" for f in ctx.figures)
-    inner = (
-        '<div><h1 class="page">Revision and sign-off</h1></div>'
-        f'<table class="grid"><tr><th>Rev</th><th>Date</th><th>Change</th><th>By</th></tr>{rrows}</table>'
-        f'<table class="grid sig"><tr><th>Role</th><th>Name</th><th>Signature</th><th>Date</th></tr>{srows}</table>'
-        f'<div><h1 class="page" style="font-size:12pt">Figure sources</h1></div><table class="grid" style="font-size:7.5pt">{figs}</table>'
-    )
-    return sheet(inner)
 
 
 # --------------------------------------------------------------------------- checks
@@ -492,6 +523,11 @@ def cross_check(ctx: Ctx) -> None:
         for key in ("item", "name", "qty"):
             if p.get(key) in (None, ""):
                 ctx.rep.error(f"part {p.get('item')}: {key} is required")
+    linked_tools = {tid for st in ctx.data.get("steps", []) for tid in st.get("tools", [])}
+    for tid, tool in ctx.tools.items():
+        if tid not in linked_tools and (tool.get("spec") or tool.get("source")):
+            ctx.rep.error(f"Tool {tid!r} has a process requirement without a step. "
+                          "Place it at the applicable operation before building.")
     totals: dict = {}
     for st in ctx.data.get("steps", []):
         for use in st.get("uses", []):
@@ -515,6 +551,7 @@ def cross_check(ctx: Ctx) -> None:
 # --------------------------------------------------------------------------- main
 
 def build(json_path: Path, out_dir: Path | None) -> int:
+    _uri_cache.clear()
     rep = Report()
     data = json.loads(json_path.read_text(encoding="utf-8"))
     ctx = Ctx(data, json_path.parent, rep)
@@ -523,8 +560,8 @@ def build(json_path: Path, out_dir: Path | None) -> int:
     # Render every figure before counting open items: figure checks can add auto open items.
     d0 = ctx.doc
     cover_fig = render_figure(d0["cover_figure"], "cover", ctx, free=True) if d0.get("cover_figure") else '<div class="fig free"></div>'
-    body = step_sheets(ctx)
     parts = parts_sheets(ctx)
+    body = step_sheets(ctx)
     open_items = list(data.get("open_items", [])) + ctx.auto_open
     so = data.get("signoff", {})
     if open_items:
@@ -534,21 +571,16 @@ def build(json_path: Path, out_dir: Path | None) -> int:
     else:
         status = "Released"
     sheets = [cover_sheet(ctx, status, cover_fig)] + parts + body
-    open_page = None
-    if open_items:
-        open_page = len(sheets) + 1
-        sheets.append(open_items_sheet(open_items))
-    sheets.append(release_sheet(ctx))
+    for item in open_items:
+        rep.info(f"Open item ({item.get('source') or 'source unspecified'}): {item.get('text', '')}")
 
     d = ctx.doc
     total = len(sheets)
     foot_left = " · ".join(x for x in (d.get("company"), d.get("number")) if x)
     html_sheets = []
     for k, s in enumerate(sheets, 1):
-        bar = (f'<div class="draftbar">DRAFT — NOT RELEASED FOR PRODUCTION · {len(open_items)} open items, see page {open_page}</div>'
-               if open_items else "")
         html_sheets.append(
-            f'<section class="sheet {s["cls"]}">{bar}<div class="body">{s["html"]}</div>'
+            f'<section class="sheet {s["cls"]}"><div class="body">{s["html"]}</div>'
             f'<footer class="sfoot"><span>{esc(foot_left)}</span><span>{esc(d.get("title"))}</span>'
             f'<span>Rev {esc(d.get("revision"))}</span><span>{k} / {total}</span></footer></section>'
         )

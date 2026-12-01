@@ -1,6 +1,6 @@
 # QA checklist
 
-Run this twice: on the **source** before planning (everything you find becomes an open item),
+Run this twice: on the **source** before planning (record source gaps and required confirmations; distinguish optional reviewer suggestions),
 and on the **built PDF** before delivering.
 
 ## Source audit → `open_items`
@@ -25,9 +25,16 @@ and on the **built PDF** before delivering.
 - [ ] Balloon numbers exist in the parts list; quantities on figures match the step's `uses`.
 - [ ] Quantities add up across steps (`build.py` cross-check has no errors).
 - [ ] Every photo figure has an edit log or is marked unedited.
+- [ ] Each original camera view has one use, or a specific inspection reason for its repeat.
+- [ ] The original and printed image agree on colour-coded features, labels, surface condition
+      and defects. Mask boundaries leave surrounding landmarks and inspection evidence visible.
+- [ ] Check each sketch's arrows, position, count, units and acceptance condition against its cited source.
 - [ ] Every illustration figure has a geometry source; estimated geometry is an open item.
 - [ ] Arrows point to the right feature; zoom circles show the right detail.
 - [ ] No overlay hides the thing the operator needs to see.
 - [ ] Warnings come from the source, word for word in meaning.
-- [ ] Open items present → DRAFT banner on every sheet. No open items → banner gone, and the
-      sign-off block is filled in before release.
+- [ ] Each inset agrees with its source, reads at actual print size and leaves the photo clear.
+- [ ] Both HTML and PDF end on the final step. The build report lists open items with sources.
+- [ ] The cover’s Status field reflects open items and approval. Check approval in the private job record before release.
+
+- [ ] Reconcile each populated source requirement with the visible output, including exceptions, warnings, sequence and acceptance criteria. Compare item numbers, quantities, annotations and title-block values separately. Record the sheet, cell and output step in the private job records.

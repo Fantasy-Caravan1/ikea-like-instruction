@@ -32,10 +32,6 @@ Fields marked * are required.
     }
   ],
 
-  "tools": [
-    { "id": "drill", "name": "Drill", "spec": "Ø10 mm bit", "symbol": "drill" }
-  ],
-
   "steps": [
     {
       "title": "Drill one Ø10 mm hole in the base",   // * imperative, ≤ 60 characters
@@ -43,8 +39,13 @@ Fields marked * are required.
       "size": "full",                                  //   "full" (default) | "half"
       "text": "Confirm the hole position first.",      //   ≤ 200 characters
       "figure": { /* figure */ },                      // *
+      "inset": {                                       // optional secondary line sketch
+        "src": "sketches/repeated-fixing.svg",
+        "caption": "One screw per mounting hole",
+        "source": "Sheet 02 · Req. 3",
+        "placement": "below"                           // optional wide inset below the primary figure
+      },
       "uses": [ { "item": 1, "qty": 1 } ],             //   items consumed or worked on
-      "tools": ["drill"],                              //   tool ids
       "notes": ["…"],                                  //   ⓘ information
       "warnings": ["…"],                               //   ⚠ from the source only
       "checks": ["Hole edge is free of burrs"],        //   Q: quality checks
@@ -87,6 +88,18 @@ steps without being consumed again can set `"count": false` on the later uses).
 }
 ```
 
+In a photo-first booklet a main figure can be a schematic:
+
+```json
+{"kind": "schematic", "src": "sketches/inspection.svg", "source": "Sheet 3, check 4", "caption": "Check the indicated clearance"}
+```
+
+Use a local self-contained SVG with a viewBox. Trace each operational detail to the cited
+source. Use `kind: illustration` and the geometry field when physical geometry is required.
+For a justified repeated camera view, add `repeat_reason` to the repeated figure, part or
+look-alike picture. The build report groups edited photos by their original SHA-256 and
+unedited photos by file content. Visually check independently encoded copies.
+
 ## Overlays
 
 Coordinates are in the figure's own pixels (photos) or viewBox units (SVG), measured on the
@@ -112,3 +125,7 @@ look the same on paper whatever the image resolution.
 ## Built-in symbols
 
 `drill`, `driver`, `caulk-gun`, `tape`, `knife`, `wrench`, `hand`, `screw`, `two-person`.
+
+The printed booklet ends at the final step. Open-item details and inset sources appear in the build report. Revisions and approval metadata remain in the private job JSON.
+
+Author source-mandated equipment and settings directly in step text. Older jobs may still link tool IDs from a step. Referenced specifications and explicitly sourced equipment names print as plain text. Routine tools have no printed list or pictograms.

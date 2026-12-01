@@ -10,6 +10,7 @@ Geometry (coordinates are pixels of the INPUT image):
     --perspective x1,y1,...,x4,y4  straighten the quad (TL,TR,BR,BL) of a flat face to a rectangle
     --crop x,y,w,h               crop (applied after rotate/perspective, in their output pixels)
 Global tone (whole image, equally):
+    --preserve-color             RGB/greyscale input; crop or soften background only; write lossless PNG
     --auto-level                 stretch levels (0.5% clip per channel, luminance-preserving)
     --wb gray                    gray-world white balance
     --exposure EV                exposure in stops, e.g. 0.3
@@ -63,6 +64,38 @@ def write_image(path: Path, img: np.ndarray) -> None:
     if not ok:
         sys.exit(f"cannot encode {path}")
     buf.tofile(str(path))
+
+
+def read_color_photo(path: Path):
+    """Decode a colour-evidence photo without a colour transform or loss of its profile."""
+    import struct
+    from PIL import ExifTags, Image, ImageOps, PngImagePlugin
+
+    with Image.open(path) as source:
+        if source.format not in ("JPEG", "PNG") or source.mode not in ("RGB", "L") or "transparency" in source.info:
+            sys.exit("--preserve-color needs an opaque RGB or greyscale JPEG/PNG; use the original for other colour spaces")
+        if source.format == "PNG":
+            with path.open("rb") as source_file:
+                if source_file.read(25)[24] != 8:  # IHDR bit depth
+                    sys.exit("--preserve-color supports 8-bit samples; use the original at other bit depths")
+        exif = source.getexif()
+        color_space = exif.get_ifd(ExifTags.IFD.Exif).get(0xA001, exif.get(0xA001))
+        if not source.info.get("icc_profile") and color_space not in (None, 1):
+            sys.exit("source colour space has no corresponding ICC profile; keep the original photo")
+        # Keep the source colour interpretation on the output PNG. EXIF orientation
+        # is applied to the pixels so crop coordinates match the normally viewed image.
+        metadata = {"icc_profile": source.info.get("icc_profile")}
+        chunks = PngImagePlugin.PngInfo()
+        if "srgb" in source.info and not metadata["icc_profile"]:
+            chunks.add(b"sRGB", bytes([source.info["srgb"]]))
+        if "gamma" in source.info:
+            chunks.add(b"gAMA", struct.pack(">I", round(source.info["gamma"] * 100000)))
+        if "chromaticity" in source.info:
+            values = [round(v * 100000) for v in source.info["chromaticity"]]
+            chunks.add(b"cHRM", struct.pack(">8I", *values))
+        metadata["pnginfo"] = chunks
+        pixels = np.asarray(ImageOps.exif_transpose(source).convert("RGB"))
+        return cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR), metadata, source.mode
 
 
 # --------------------------------------------------------------------------- operations
@@ -143,24 +176,25 @@ def subject_mask(img, rect):
 
 
 def op_background(img, mask, mode, strength):
+    if strength == 0:
+        return img.copy()
     bg = img.astype(np.float32)
     if mode == "fade":
         grey = cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR).astype(np.float32)
-        bg = (grey * 0.5 + bg * 0.5) * (1 - strength) + 255.0 * strength
+        target = grey * 0.3 + 255.0 * 0.7
     elif mode == "grey":
         grey = cv2.cvtColor(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR).astype(np.float32)
-        bg = grey * (1 - strength * 0.5) + 235.0 * strength * 0.5
+        target = grey
     elif mode == "blur":
         k = max(3, int(0.02 * max(img.shape[:2])) | 1)
-        bg = cv2.GaussianBlur(img, (k, k), 0).astype(np.float32) * (1 - strength * 0.4) + 255.0 * strength * 0.4
+        target = cv2.GaussianBlur(img, (k, k), 0).astype(np.float32)
     else:
         sys.exit(f"unknown background mode {mode}")
     # soft transition only on the background side of the mask edge
     outside = (mask == 0).astype(np.uint8)
     dist = cv2.distanceTransform(outside, cv2.DIST_L2, 3)
     ramp = np.clip(dist / max(4.0, 0.01 * max(img.shape[:2])), 0, 1)[..., None]
-    out = img.astype(np.float32) * (1 - ramp) + bg * ramp
-    out = out.astype(np.uint8)
+    out = np.rint(bg + (target - bg) * (ramp * strength)).astype(np.uint8)
     out[mask > 0] = img[mask > 0]
     return out
 
@@ -183,21 +217,34 @@ def main() -> None:
     ap.add_argument("--perspective", type=lambda s: nums(s, 8))
     ap.add_argument("--crop", type=lambda s: nums(s, 4))
     ap.add_argument("--auto-level", action="store_true")
+    ap.add_argument("--preserve-color", action="store_true")
     ap.add_argument("--wb", choices=["gray"])
     ap.add_argument("--exposure", type=float)
     ap.add_argument("--contrast", type=float)
     ap.add_argument("--subject", type=lambda s: nums(s, 4))
     ap.add_argument("--background", choices=["fade", "grey", "blur"])
     ap.add_argument("--strength", type=float, default=0.6)
-    ap.add_argument("--max-size", type=int, default=1600)
+    ap.add_argument("--max-size", type=int)
     a = ap.parse_args()
     if a.background and not a.subject:
         ap.error("--background needs --subject")
+    if not 0 <= a.strength <= 1:
+        ap.error("--strength must be between 0 and 1")
+    if a.max_size is not None and a.max_size < 1:
+        ap.error("--max-size must be positive")
 
-    img = read_image(a.src)
+    if a.preserve_color:
+        if a.out.suffix.lower() != ".png":
+            ap.error("--preserve-color requires lossless .png output")
+        if a.auto_level or a.wb or any(x is not None for x in (a.exposure, a.contrast, a.rotate, a.perspective)):
+            ap.error("--preserve-color allows cropping and background edits only")
+        img, color_metadata, color_mode = read_color_photo(a.src)
+    else:
+        img = read_image(a.src)
     log = {
         "source": str(a.src.resolve()),
         "source_sha256": sha256(a.src),
+        "preserve_color": a.preserve_color,
         "source_size": [int(img.shape[1]), int(img.shape[0])],
         "operations": [],
         "policy": "photo-mode: geometric and global tone edits only; background edits outside the subject mask; subject never retouched",
@@ -239,17 +286,30 @@ def main() -> None:
         ops.append({"op": "contrast", "k": a.contrast})
     mask = None
     if a.background:
-        mask = subject_mask(img, a.subject)
+        if a.preserve_color:
+            x, y, width, height = (int(round(v)) for v in a.subject)
+            if min(x, y) < 0 or min(width, height) <= 0 or x + width > img.shape[1] or y + height > img.shape[0]:
+                ap.error("--subject must enclose the protected evidence inside the cropped photo")
+            mask = np.zeros(img.shape[:2], dtype=np.uint8)
+            mask[y:y + height, x:x + width] = 255
+        else:
+            mask = subject_mask(img, a.subject)
+        if not mask.any():
+            ap.error("no subject pixels protected; use a crop or adjust the subject rectangle")
         before = img.copy()
         img = op_background(img, mask, a.background, a.strength)
         changed = int(np.count_nonzero(np.any(img[mask > 0] != before[mask > 0], axis=-1)))
         if changed:
             sys.exit(f"REFUSED: background step changed {changed} subject pixels")
         ops.append({"op": "background", "mode": a.background, "strength": a.strength, "subject_rect": a.subject,
-                    "mask": "grabcut+fill+dilate", "subject_pixels": int(np.count_nonzero(mask)),
+                    "mask": "protected rectangle" if a.preserve_color else "grabcut+fill+dilate",
+                    "subject_pixels": int(np.count_nonzero(mask)),
                     "subject_pixels_changed": 0})
     h, w = img.shape[:2]
-    s = a.max_size / max(h, w)
+    max_size = a.max_size or (max(h, w) if a.preserve_color else 1600)
+    s = max_size / max(h, w)
+    if s < 1 and a.preserve_color:
+        ap.error("--preserve-color keeps source resolution; omit --max-size or crop the subject")
     if s < 1:
         img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
         if mask is not None:
@@ -259,7 +319,12 @@ def main() -> None:
     log["source_to_output"] = [[round(float(v), 8) for v in row] for row in H]
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    write_image(a.out, img)
+    if a.preserve_color:
+        from PIL import Image
+        color_conversion = cv2.COLOR_BGR2GRAY if color_mode == "L" else cv2.COLOR_BGR2RGB
+        Image.fromarray(cv2.cvtColor(img, color_conversion)).save(a.out, **color_metadata)
+    else:
+        write_image(a.out, img)
     log["output"] = a.out.name
     log["output_size"] = [int(img.shape[1]), int(img.shape[0])]
     log["output_sha256"] = sha256(a.out)

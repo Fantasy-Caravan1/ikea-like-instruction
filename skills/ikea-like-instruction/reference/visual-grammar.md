@@ -26,11 +26,13 @@ step wrong.
 
 ## 3. Each step lists what it consumes
 
-- Under the figure: the items used in this step with quantity, and the tools with their
-  setting (bit size, torque, nozzle). Quantities across steps must add up to the parts list
-  (the build script checks this).
-- Next to the location on the figure: the same quantity as `N×`, so the operator does not
-  need to look away.
+- Keep item IDs and quantities traceable to the parts list. Use a count mark at the location
+  when it helps the operator identify repeated work.
+- Keep routine tools out of the booklet. Put a source-specified fixture, bit size, torque,
+  method or restriction beside the operation. Retain all workbook instructions, including
+  conditions that an experienced operator might otherwise assume.
+- Omit prose that explains the legend again, describes a visible photo or repeats the title.
+  Verify coverage against the workbook before delivering.
 
 ## 4. Point, don't describe
 
@@ -60,6 +62,23 @@ step wrong.
   a balloon in photos). What was already done stays plain.
 - Build sub-assemblies in their own section, then show them arriving at the main assembly.
 
+For a cover illustration, compare the silhouette with the source photograph at the same
+viewpoint and scale. Check the widest points, the height-to-width ratio and how the features
+align. A circular face reads as a circle face-on and as an ellipse in an oblique view.
+Project concentric features from the same part axis. Use subtle grey shading to distinguish
+visible steps and lips, and omit details the source cannot establish. The cover identifies
+the assembly; dimensional checks require a measured drawing or datum.
+
+Carry the verified part geometry into the parts list and operation drawings. Keep the
+same opening, rim, proportions and material shading across views. For a loose part,
+choose an angle that reveals the features hidden after assembly. Check small pictures
+at their printed size. If applying material to one of several adjacent features, outline
+the full target on the real photo and show the finished state in the companion sketch.
+Match the contact face and the extent of coverage to fixed landmarks visible in both views,
+such as a flange edge or a cable entry. Where adjacent materials look alike, identify each
+from its source callout or process step. Show coatings, wraps and fixings in the state they
+have reached at the depicted step.
+
 ## 7. People and handling
 
 - Show a person only when handling matters: two people for heavy or long parts, a hand
@@ -80,14 +99,15 @@ step wrong.
 
 ## 9. Line, type and colour
 
-- Black on white. One accent colour is allowed only for quality-critical marks if the user's
-  QA system uses it; never decorative colour.
+- Use neutral tones for line work, shading and backgrounds. Source-defined colours for
+  identification, status, warnings and inspection take priority over the neutral palette.
+  Keep every required colour when several are needed in the same view.
 - Overlay line weight is constant relative to the figure (the build script scales it).
 - Overlay text always sits on a white backing so it stays legible on photos.
 - Fonts: a plain sans-serif. Numbers tabular. Units always with a space: `10 mm`, `2.5 N·m`.
 
 ## 10. The document is controlled
 
-Every sheet carries document number, title, revision and `page / total`. The last sheet
-carries revision history and sign-off (prepared / checked / approved, name, date). Open items
-turn the whole document into a DRAFT.
+Every sheet carries document number, title, revision and `page / total`. End the booklet
+at the last operation. Retain source references and action-critical holds on the relevant
+steps. Open items keep the document in DRAFT and are itemized in the private build report.

@@ -22,22 +22,25 @@ Not affiliated with or endorsed by IKEA.
 
 - A4 portrait, self-contained HTML + PDF, one sheet per page.
 - Document number, title, revision and `page / total` on every sheet.
-- Cover with document block and release status; parts and tools sheet; one or two steps per sheet.
-- Every step: source reference, figure with overlays, parts and tools used, quality checks (Q),
+- Cover with document block and release status; illustrated parts sheet; one or two steps per sheet.
+- Every step: source reference, figure with overlays, part IDs and quantities, quality checks (Q),
   notes (ⓘ), warnings (⚠) from the source only, optional look-alike and ✓/✕ panels.
-- Open items sheet, revision history, sign-off block, and a list of every figure's source file.
+- Keep source-specified process settings at the point of use. Omit routine tool inventories and repeated explanations. Reconcile workbook requirements against the printed steps.
+- An original photo establishes appearance or location once. Source-backed action sketches can accompany it or occupy subsequent steps. The build report flags reuse across crops and records justified exceptions.
+- Colour-sensitive photos can retain their profiles and subject pixels through cropping and gentle background treatment with `--preserve-color`. The booklet ends on the final operation. The build report lists open items and figure sources; the private job retains revision and approval records.
 
 ## Install
 
-Claude Code — copy the skill folder into your skills directory:
+Claude Code and OpenAI Codex use the same `skills/ikea-like-instruction` folder,
+`SKILL.md`, Python scripts and JSON format. Copy the complete folder into the skills
+directory discovered by your client, or point the agent at its SKILL.md in the checkout.
+For example, use `~/.claude/skills/ikea-like-instruction` for Claude Code and
+`~/.agents/skills/ikea-like-instruction` for Codex. The workflow runs locally with
+Python 3.10+ and requires no model-provider SDK or API key for the build scripts.
 
-```powershell
-Copy-Item -Recurse skills\ikea-like-instruction $HOME\.claude\skills\
-```
+From the checkout, install the Python dependencies in your chosen environment:
 
-Python 3.10+ with:
-
-```powershell
+```shell
 python -m pip install -r requirements.txt
 ```
 
@@ -76,8 +79,7 @@ skills/ikea-like-instruction/
 
 ## Keep company data out of this repository
 
-Work in a folder outside the repository, or in `work/` / `local/` (both ignored by git).
-Source workbooks, photos and generated manuals should never be committed here.
+Use a separate private folder outside this checkout for source workbooks, reference manuals, photos, job-specific sketches, JSON, builds and review records. Only reusable skill code, documentation and generic assets belong here.
 
 ## License
 
